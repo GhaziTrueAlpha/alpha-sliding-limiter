@@ -15,15 +15,20 @@ allow(Server, Key, Limit, WindowMs) ->
 init(_Opts) ->
     {ok, #state{}}.
 
-handle_call({allow, Key, Limit, _WindowMs}, _From, State = #state{keys = Keys})
-  when is_integer(Limit), Limit > 0 ->
-    Count = maps:get(Key, Keys, 0),
-    case Count < Limit of
+handle_call({allow, Key, Limit, WindowMs}, _From, State = #state{keys = Keys})
+  when is_integer(Limit), Limit > 0, is_integer(WindowMs), WindowMs > 0 ->
+    Now = erlang:monotonic_time(millisecond),
+    Timestamps = maps:get(Key, Keys, []),
+    Active = [T || T <- Timestamps, T > Now - WindowMs],
+    case length(Active) < Limit of
         true ->
-            Keys1 = Keys#{Key => Count + 1},
-            {reply, {allow, Limit - Count - 1}, State#state{keys = Keys1}};
+            Keys1 = Keys#{Key => [Now | Active]},
+            {reply, {allow, Limit - length(Active) - 1}, State#state{keys = Keys1}};
         false ->
-            {reply, {deny, 0}, State}
+            Oldest = lists:last(Active),
+            RetryAfter = Oldest + WindowMs - Now,
+            Keys1 = Keys#{Key => Active},
+            {reply, {deny, RetryAfter}, State#state{keys = Keys1}}
     end;
 handle_call({allow, _Key, _Limit, _WindowMs}, _From, State) ->
     {reply, {error, badarg}, State}.
