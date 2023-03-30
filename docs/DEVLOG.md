@@ -3,3 +3,6 @@
 ## v0.3.0 — 2021-02-02
 - prepare add injectable clock option and remember each key window size implementation notes in DEVLOG
 
+## v0.6.0 — 2023-03-30
+- outline schedule periodic sweep timer to evict stale keys implementation notes in DEVLOG
+
