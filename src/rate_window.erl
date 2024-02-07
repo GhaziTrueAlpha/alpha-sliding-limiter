@@ -18,8 +18,13 @@ stop(Server) -> gen_server:stop(Server).
 init(Opts) ->
     SweepMs = maps:get(sweep_ms, Opts, 60000),
     Clock = maps:get(clock, Opts, fun() -> erlang:monotonic_time(millisecond) end),
-    _ = erlang:send_after(SweepMs, self(), sweep),
-    {ok, #state{clock = Clock, sweep_ms = SweepMs}}.
+    case is_integer(SweepMs) andalso SweepMs > 0 andalso is_function(Clock, 0) of
+        true ->
+            _ = erlang:send_after(SweepMs, self(), sweep),
+            {ok, #state{clock = Clock, sweep_ms = SweepMs}};
+        false ->
+            {stop, {invalid_options, Opts}}
+    end.
 
 handle_call({allow, Key, Limit, WindowMs}, _From, State = #state{keys = Keys, clock = Clock})
   when is_integer(Limit), Limit > 0, is_integer(WindowMs), WindowMs > 0 ->
