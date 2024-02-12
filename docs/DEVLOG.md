@@ -6,3 +6,6 @@
 ## v0.6.0 — 2023-03-30
 - outline schedule periodic sweep timer to evict stale keys implementation notes in DEVLOG
 
+## v0.9.0 — 2024-02-12
+- summarize add rw_sup supervisor and named limiter startup option implementation notes in DEVLOG
+
