@@ -7,7 +7,11 @@
 -record(state, {keys = #{}, clock, sweep_ms = 60000}).
 
 start_link() -> start_link(#{}).
-start_link(Opts) when is_map(Opts) -> gen_server:start_link(?MODULE, Opts, []).
+start_link(Opts) when is_map(Opts) ->
+    case maps:get(name, Opts, undefined) of
+        undefined -> gen_server:start_link(?MODULE, Opts, []);
+        Name -> gen_server:start_link(Name, ?MODULE, Opts, [])
+    end.
 
 allow(Server, Key, Limit, WindowMs) -> gen_server:call(Server, {allow, Key, Limit, WindowMs}).
 delete(Server, Key) -> gen_server:call(Server, {delete, Key}).
