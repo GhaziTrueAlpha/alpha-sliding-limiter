@@ -41,8 +41,9 @@ handle_call({allow, Key, Limit, WindowMs}, _From, State = #state{keys = Keys, cl
             {reply, {allow, Limit - length(Active) - 1}, State#state{keys = Keys1}};
         false ->
             Oldest = lists:last(Active),
+            RetryAfter = max(1, Oldest + WindowMs - Now),
             Keys1 = Keys#{Key => {Active, WindowMs}},
-            {reply, {deny, Oldest + WindowMs - Now}, State#state{keys = Keys1}}
+            {reply, {deny, RetryAfter}, State#state{keys = Keys1}}
     end;
 handle_call({allow, _Key, _Limit, _WindowMs}, _From, State) ->
     {reply, {error, badarg}, State};
@@ -50,9 +51,18 @@ handle_call({delete, Key}, _From, State = #state{keys = Keys}) ->
     {reply, ok, State#state{keys = maps:remove(Key, Keys)}};
 handle_call(gc, _From, State) ->
     {reply, ok, do_gc(State)};
-handle_call(snapshot, _From, State = #state{keys = Keys}) ->
-    Reply = maps:map(fun(_Key, {Timestamps, _WindowMs}) -> length(Timestamps) end, Keys),
-    {reply, Reply, State}.
+handle_call(snapshot, _From, State = #state{keys = Keys, clock = Clock}) ->
+    Now = Clock(),
+    Reply = maps:fold(fun(Key, {Timestamps, WindowMs}, Acc) ->
+        Active = prune(Timestamps, Now - WindowMs),
+        case Active of
+            [] -> Acc;
+            _ -> Acc#{Key => #{active => length(Active), window_ms => WindowMs}}
+        end
+    end, #{}, Keys),
+    {reply, Reply, State};
+handle_call(_Other, _From, State) ->
+    {reply, {error, unknown_call}, State}.
 
 handle_cast(_Msg, State) -> {noreply, State}.
 
