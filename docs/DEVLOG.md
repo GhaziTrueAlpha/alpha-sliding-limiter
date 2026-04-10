@@ -9,3 +9,6 @@
 ## v0.9.0 — 2024-02-12
 - summarize add rw_sup supervisor and named limiter startup option implementation notes in DEVLOG
 
+## v0.12.0 — 2026-04-10
+- capture add eunit tests for limit exhaustion and exact retry-after implementation notes in DEVLOG
+
