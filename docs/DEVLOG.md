@@ -12,3 +12,6 @@
 ## v0.12.0 — 2026-04-10
 - capture add eunit tests for limit exhaustion and exact retry-after implementation notes in DEVLOG
 
+## v0.13.0 — 2026-04-17
+- refine add eunit tests for limit exhaustion and exact retry-after implementation notes in DEVLOG
+
