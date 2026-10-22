@@ -15,3 +15,6 @@
 ## v0.13.0 — 2026-04-17
 - refine add eunit tests for limit exhaustion and exact retry-after implementation notes in DEVLOG
 
+## v0.16.0 — 2026-10-22
+- tighten test per-key isolation, delete, badarg, unknown calls, and manual gc implementation notes in DEVLOG
+
