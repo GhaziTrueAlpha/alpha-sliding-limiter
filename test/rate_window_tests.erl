@@ -28,3 +28,20 @@ sliding_window_expiry_test() ->
     counters:put(Clock, 1, 1100),
     ?assertEqual({deny, 300}, rate_window:allow(Pid, k, 3, 1000)),
     gen_server:stop(Pid).
+
+per_key_delete_and_gc_test() ->
+    Clock = counters:new(1, []),
+    counters:put(Clock, 1, 500),
+    {ok, Pid} = start_with_clock(Clock, 60000),
+    ?assertEqual({allow, 0}, rate_window:allow(Pid, <<"a">>, 1, 1000)),
+    ?assertMatch({deny, _}, rate_window:allow(Pid, <<"a">>, 1, 1000)),
+    ?assertEqual({allow, 0}, rate_window:allow(Pid, <<"b">>, 1, 1000)),
+    ok = rate_window:delete(Pid, <<"a">>),
+    ?assertEqual({allow, 0}, rate_window:allow(Pid, <<"a">>, 1, 1000)),
+    ?assertEqual({error, badarg}, rate_window:allow(Pid, k, 0, 1000)),
+    ?assertEqual({error, badarg}, rate_window:allow(Pid, k, 5, -1)),
+    ?assertEqual({error, unknown_call}, gen_server:call(Pid, nonsense)),
+    counters:put(Clock, 1, 5000),
+    ok = rate_window:gc(Pid),
+    ?assertEqual(#{}, rate_window:snapshot(Pid)),
+    gen_server:stop(Pid).
