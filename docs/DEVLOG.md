@@ -18,3 +18,6 @@
 ## v0.16.0 — 2026-10-22
 - tighten test per-key isolation, delete, badarg, unknown calls, and manual gc implementation notes in DEVLOG
 
+## v0.18.0 — 2026-11-24
+- prepare cancel sweep timer on terminate and test timer sweep plus supervisor child implementation notes in...
+
