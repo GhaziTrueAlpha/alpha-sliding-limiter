@@ -2,9 +2,14 @@
 -behaviour(gen_server).
 
 -export([start_link/0, start_link/1, allow/4, delete/2, gc/1, snapshot/1, stop/1]).
--export([init/1, handle_call/3, handle_cast/2, handle_info/2]).
+-export([init/1, handle_call/3, handle_cast/2, handle_info/2, terminate/2]).
 
--record(state, {keys = #{}, clock, sweep_ms = 60000}).
+-record(state, {
+    keys = #{},
+    clock,
+    sweep_ms = 60000,
+    timer = undefined
+}).
 
 start_link() -> start_link(#{}).
 start_link(Opts) when is_map(Opts) ->
@@ -24,8 +29,8 @@ init(Opts) ->
     Clock = maps:get(clock, Opts, fun() -> erlang:monotonic_time(millisecond) end),
     case is_integer(SweepMs) andalso SweepMs > 0 andalso is_function(Clock, 0) of
         true ->
-            _ = erlang:send_after(SweepMs, self(), sweep),
-            {ok, #state{clock = Clock, sweep_ms = SweepMs}};
+            Timer = erlang:send_after(SweepMs, self(), sweep),
+            {ok, #state{clock = Clock, sweep_ms = SweepMs, timer = Timer}};
         false ->
             {stop, {invalid_options, Opts}}
     end.
@@ -67,9 +72,16 @@ handle_call(_Other, _From, State) ->
 handle_cast(_Msg, State) -> {noreply, State}.
 
 handle_info(sweep, State = #state{sweep_ms = SweepMs}) ->
-    _ = erlang:send_after(SweepMs, self(), sweep),
-    {noreply, do_gc(State)};
+    Timer = erlang:send_after(SweepMs, self(), sweep),
+    State1 = do_gc(State),
+    {noreply, State1#state{timer = Timer}};
 handle_info(_Info, State) -> {noreply, State}.
+
+terminate(_Reason, #state{timer = Timer}) ->
+    case Timer of
+        undefined -> ok;
+        _ -> _ = erlang:cancel_timer(Timer), ok
+    end.
 
 prune(Timestamps, Cutoff) ->
     [T || T <- Timestamps, T > Cutoff].

@@ -45,3 +45,17 @@ per_key_delete_and_gc_test() ->
     ok = rate_window:gc(Pid),
     ?assertEqual(#{}, rate_window:snapshot(Pid)),
     gen_server:stop(Pid).
+
+sweep_timer_and_supervisor_test() ->
+    Clock = counters:new(1, []),
+    counters:put(Clock, 1, 1000),
+    {ok, Pid} = start_with_clock(Clock, 20),
+    ?assertEqual({allow, 0}, rate_window:allow(Pid, k, 1, 100)),
+    counters:put(Clock, 1, 5000),
+    timer:sleep(60),
+    ?assertEqual(#{}, rate_window:snapshot(Pid)),
+    gen_server:stop(Pid),
+    {ok, Sup} = rw_sup:start_link(#{clock => fun() -> 0 end}),
+    ?assertEqual({allow, 0}, rate_window:allow(rate_window, key, 1, 1000)),
+    unlink(Sup),
+    ok = gen_server:stop(Sup).

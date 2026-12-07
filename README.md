@@ -1,18 +1,34 @@
 # SlidingLimiter: per-key sliding-window rate limiter for OTP
 
-> Bursty callers slip through fixed-window rate limiters by firing at window edges. SlidingLimiter keeps a per-key sliding window log inside a gen_server, returns remaining quota or an exact retry-after delay, injects the clock for deterministic tests, and sweeps stale keys on a timer.
+Bursty callers slip through fixed-window rate limiters by firing at window edges. SlidingLimiter keeps a per-key sliding window log inside a gen_server, returns remaining quota or an exact retry-after delay, injects the clock for deterministic tests, and sweeps stale keys on a timer.
 
-**Stack:** Erlang
+**Stack:** Erlang  
+**Edition:** Public  
+**Maintainer:** Alpha Insiders
 
-**Status:** v0.18.0 development checkpoint (2026-11-24)
+## Features
+- Per-key sliding window log with exact retry-after milliseconds instead of coarse fixed buckets
+- Injectable millisecond clock plus manual gc and read-only snapshot APIs for deterministic testing
+- Periodic sweep timer with timer handle cancellation on terminate to avoid stale messages
+- Supervisor helper for starting a named limiter under an OTP supervision tree
 
-## Recent checkpoints
-- v0.13.0 (2026-04-17): refine add eunit tests for limit exhaustion and exact retry-after implementation notes in DEVLOG
-- v0.14.0 (2026-09-11): add eunit tests for limit exhaustion and exact retry-after
-- v0.15.0 (2026-10-13): test sliding expiry as timestamps age out one by one
-- v0.16.0 (2026-10-22): tighten test per-key isolation, delete, badarg, unknown calls, and manual gc implementation notes in DEVLOG
-- v0.17.0 (2026-11-15): test per-key isolation, delete, badarg, unknown calls, and manual gc
-- v0.18.0 (2026-11-24): prepare cancel sweep timer on terminate and test timer sweep plus supervisor child implementation notes in...
+## Quick start
+```bash
+erlc -o ebin src/rate_window.erl src/rw_sup.erl test/rate_window_tests.erl; erl -noshell -pa ebin -eval "eunit:test(rate_window_tests, [verbose])" -s init stop
+```
 
-## Next milestone
-- v1.0.0: cancel sweep timer on terminate and test timer sweep plus supervisor child
+## Project layout
+- `CHANGELOG.md`
+- `LICENSE`
+- `README.md`
+- `VERSION`
+- `docs/DEVLOG.md`
+- `src/rate_window.erl`
+- `src/rw_sup.erl`
+- `test/rate_window_tests.erl`
+
+## Versioning
+This repository follows a versioned commit timeline: each commit in the history records a concrete milestone, starting from 0.1.0 up to v1.0.0. See `CHANGELOG.md` for the full release timeline.
+
+## License
+MIT © 2026 Alpha Insiders
